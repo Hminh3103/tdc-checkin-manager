@@ -111,42 +111,52 @@ export function HonorProfiles() {
   );
 }
 
-// B1 nhap MSSV -> kiem tra (Mau MSSV, trung ho so, goi y tu du lieu diem danh); B2 dien thong tin con thieu
+// Hien du form ngay; MSSV tu kiem tra khi roi o (Mau MSSV, trung ho so, goi y tu du lieu diem danh) va kiem lai khi tao
 function AddDialog({ faculties, onClose, onOpen }: { faculties: Unit[]; onClose: () => void; onOpen: (id: string) => void }) {
   const [mssv, setMssv] = useState('');
   const [check, setCheck] = useState<MssvCheckResult | null>(null);
+  const [checkedFor, setCheckedFor] = useState('');
   const [fullName, setFullName] = useState('');
   const [className, setClassName] = useState('');
   const [facultyUnitId, setFacultyUnitId] = useState('');
+  const [facultyTouched, setFacultyTouched] = useState(false);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function doCheck(e: FormEvent) {
-    e.preventDefault();
+  // danh sach khoa tai xong sau khi mo dialog -> chon khoa dau tien neu chua chon
+  useEffect(() => { if (!facultyUnitId && faculties[0]) setFacultyUnitId(faculties[0].id); }, [faculties, facultyUnitId]);
+
+  async function doCheck(value: string): Promise<MssvCheckResult | null> {
+    if (!value) return null;
+    if (value === checkedFor && check) return check;
     setError('');
-    setBusy(true);
     try {
-      const r = await api<MssvCheckResult>('GET', `/admin/honors/profiles/check-mssv${qs({ mssv: mssv.trim() })}`);
+      const r = await api<MssvCheckResult>('GET', `/admin/honors/profiles/check-mssv${qs({ mssv: value })}`);
       setCheck(r);
-      setFullName(r.suggestion?.fullName ?? '');
-      setFacultyUnitId(r.suggestion?.facultyUnitId ?? faculties[0]?.id ?? '');
+      setCheckedFor(value);
+      // chi dien goi y vao o con trong, khong ghi de du lieu da nhap
+      if (r.suggestion?.fullName) setFullName((cur) => cur.trim() ? cur : r.suggestion!.fullName);
+      if (r.suggestion?.facultyUnitId && !facultyTouched) setFacultyUnitId(r.suggestion.facultyUnitId);
+      return r;
     } catch (err) {
+      setCheck(null);
+      setCheckedFor('');
       setError(msg(err, 'Không kiểm tra được MSSV.'));
-    } finally {
-      setBusy(false);
+      return null;
     }
   }
 
   async function create(e: FormEvent) {
     e.preventDefault();
-    if (!check) return;
-    setError('');
     setBusy(true);
     try {
+      const r = await doCheck(mssv.trim());
+      if (!r || r.existing || r.existsElsewhere) return;
+      setError('');
       const p = await api<HonorProfile>('POST', '/admin/honors/profiles', {
-        mssv: check.mssv, fullName, className, facultyUnitId, phone: phone.trim() || null, email: email.trim() || null,
+        mssv: r.mssv, fullName, className, facultyUnitId, phone: phone.trim() || null, email: email.trim() || null,
       });
       onOpen(p.id);
     } catch (err) {
@@ -156,49 +166,43 @@ function AddDialog({ faculties, onClose, onOpen }: { faculties: Unit[]; onClose:
     }
   }
 
+  const blocked = !!check && (!!check.existing || check.existsElsewhere);
   return (
     <Dialog title="Thêm hồ sơ sinh viên" onClose={onClose}>
       {error && <div className="error">{error}</div>}
-      <form onSubmit={doCheck}>
+      <form onSubmit={create}>
         <label className="field"><span>MSSV *</span>
-          <div className="row">
-            <input className="mono" required maxLength={20} value={mssv} autoFocus style={{ flex: 1 }}
-              onChange={(e) => { setMssv(e.target.value); setCheck(null); }} />
-            <button className="btn" disabled={busy || !mssv.trim()}>Kiểm tra</button>
-          </div>
-        </label>
+          <input className="mono" required maxLength={20} value={mssv} autoFocus
+            onChange={(e) => { setMssv(e.target.value); setCheck(null); setCheckedFor(''); }}
+            onBlur={() => doCheck(mssv.trim())} /></label>
         <p className="sub" style={{ marginTop: -6 }}>MSSV phải theo “Mẫu MSSV” trong trang Cấu hình.</p>
-      </form>
-      {check?.existing && (
-        <div className="card" style={{ marginBottom: 12 }}>
-          <p style={{ marginTop: 0 }}>MSSV <b className="mono">{check.mssv}</b> đã có hồ sơ: <b>{check.existing.fullName}</b> · {check.existing.className} · {check.existing.faculty.name}.</p>
-          <p className="sub">Dùng lại hồ sơ này cho đợt xét mới, không tạo hồ sơ thứ hai.</p>
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn primary" onClick={() => onOpen(check.existing!.id)}>Mở hồ sơ đã có</button>
+        {check?.existing && (
+          <div className="card" style={{ marginBottom: 12 }}>
+            <p style={{ marginTop: 0 }}>MSSV <b className="mono">{check.mssv}</b> đã có hồ sơ: <b>{check.existing.fullName}</b> · {check.existing.className} · {check.existing.faculty.name}.</p>
+            <p className="sub">Dùng lại hồ sơ này cho đợt xét mới, không tạo hồ sơ thứ hai.</p>
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="btn primary" onClick={() => onOpen(check.existing!.id)}>Mở hồ sơ đã có</button>
+            </div>
           </div>
+        )}
+        {check?.existsElsewhere && (
+          <div className="error">MSSV này đã có hồ sơ ở đơn vị khác. Liên hệ Đoàn trường nếu cần chuyển hồ sơ.</div>
+        )}
+        {check?.suggestion && !blocked && <p className="sub">Đã điền sẵn từ dữ liệu điểm danh của sinh viên. Kiểm tra lại trước khi lưu.</p>}
+        <label className="field"><span>Họ và tên *</span>
+          <input required minLength={2} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
+        <label className="field"><span>Lớp *</span>
+          <input required maxLength={50} value={className} onChange={(e) => setClassName(e.target.value)} /></label>
+        <label className="field"><span>Đơn vị Đoàn / Hội (khoa) *</span>
+          <select required value={facultyUnitId} onChange={(e) => { setFacultyUnitId(e.target.value); setFacultyTouched(true); }}>
+            {faculties.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select></label>
+        <ContactFields phone={phone} email={email} setPhone={setPhone} setEmail={setEmail} />
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <button type="button" className="btn" onClick={onClose}>Hủy</button>
+          <button className="btn primary" disabled={busy || blocked}>Tạo hồ sơ</button>
         </div>
-      )}
-      {check?.existsElsewhere && (
-        <div className="error">MSSV này đã có hồ sơ ở đơn vị khác. Liên hệ Đoàn trường nếu cần chuyển hồ sơ.</div>
-      )}
-      {check && !check.existing && !check.existsElsewhere && (
-        <form onSubmit={create}>
-          {check.suggestion && <p className="sub">Đã điền sẵn từ dữ liệu điểm danh của sinh viên. Kiểm tra lại trước khi lưu.</p>}
-          <label className="field"><span>Họ và tên *</span>
-            <input required minLength={2} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
-          <label className="field"><span>Lớp *</span>
-            <input required maxLength={50} value={className} onChange={(e) => setClassName(e.target.value)} /></label>
-          <label className="field"><span>Đơn vị Đoàn / Hội (khoa) *</span>
-            <select required value={facultyUnitId} onChange={(e) => setFacultyUnitId(e.target.value)}>
-              {faculties.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </select></label>
-          <ContactFields phone={phone} email={email} setPhone={setPhone} setEmail={setEmail} />
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button type="button" className="btn" onClick={onClose}>Hủy</button>
-            <button className="btn primary" disabled={busy}>Tạo hồ sơ</button>
-          </div>
-        </form>
-      )}
+      </form>
     </Dialog>
   );
 }

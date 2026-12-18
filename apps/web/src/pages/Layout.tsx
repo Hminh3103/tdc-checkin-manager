@@ -73,6 +73,7 @@ export function Layout() {
         <NavLink to="/bao-cao">Báo cáo ĐRL</NavLink>
         <div className="group">Vinh danh - Tuyên dương</div>
         <NavLink to="/khen-thuong/ho-so">Danh sách sinh viên</NavLink>
+        {user.role === 'SCHOOL_ADMIN' && <NavLink to="/tuyen-duong/danh-hieu">Danh hiệu &amp; tiêu chí</NavLink>}
         {user.role === 'SCHOOL_ADMIN' && (
           <>
             <div className="group">Hệ thống</div>

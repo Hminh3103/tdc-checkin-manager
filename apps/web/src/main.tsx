@@ -36,6 +36,7 @@ const Reports = lazy(() => import('./pages/Reports').then((m) => ({ default: m.R
 const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const HonorProfiles = lazy(() => import('./pages/HonorProfiles').then((m) => ({ default: m.HonorProfiles })));
+const HonorTitles = lazy(() => import('./pages/HonorTitles').then((m) => ({ default: m.HonorTitles })));
 const Students = lazy(() => import('./pages/Students').then((m) => ({ default: m.Students })));
 const Units = lazy(() => import('./pages/Units').then((m) => ({ default: m.Units })));
 const Users = lazy(() => import('./pages/Users').then((m) => ({ default: m.Users })));
@@ -77,6 +78,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/cau-hinh" element={<Settings />} />
               <Route path="/nam-hoc" element={<ActivityConfig />} />
               <Route path="/nhat-ky" element={<AuditLog />} />
+              <Route path="/tuyen-duong/danh-hieu" element={<HonorTitles />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/tong-quan" replace />} />

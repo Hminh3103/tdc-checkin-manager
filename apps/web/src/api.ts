@@ -555,3 +555,40 @@ export interface MssvCheckResult {
   existsElsewhere: boolean;
   suggestion: { fullName: string; facultyUnitId: string | null } | null;
 }
+
+// ---------- vinh danh - tuyen duong: danh hieu theo nam hoc & bo tieu chi ----------
+
+// HARD = tieu chi cung (luon bat buoc), REQUIRED = bat buoc, ENCOURAGED = khuyen khich
+export type HonorCriterionKind = 'HARD' | 'REQUIRED' | 'ENCOURAGED';
+
+export interface HonorCriterion {
+  id: string;
+  sortOrder: number;
+  name: string;
+  description: string | null;
+  isRequired: boolean;
+  isHard: boolean;
+  kind: HonorCriterionKind;
+  maxFiles: number;
+}
+
+export interface HonorTitleDetail {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  academicYear: { id: string; name: string; locked: boolean };
+  submissionOpenAt: string | null;
+  submissionCloseAt: string | null;
+  reviewCloseAt: string | null;
+  locked: boolean;
+  lockedAt: string | null;
+  lockedBy: string | null;
+  applicationCount: number;
+  criteria: HonorCriterion[];
+}
+
+export interface CopyHonorTitlesResult {
+  created: HonorTitleDetail[];
+  skipped: { sourceTitleId: string; code: string; reason: string }[];
+}

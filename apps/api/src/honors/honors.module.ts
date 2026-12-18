@@ -5,11 +5,13 @@ import { HonorFilesController } from './honor-files.controller';
 import { HonorFilesService } from './honor-files.service';
 import { HonorProfilesController } from './honor-profiles.controller';
 import { HonorProfilesService } from './honor-profiles.service';
+import { HonorTitlesController } from './honor-titles.controller';
+import { HonorTitlesService } from './honor-titles.service';
 
 @Module({
   imports: [PublicModule],
-  controllers: [HonorProfilesController, HonorFilesController],
-  providers: [HonorProfilesService, HonorFilesService],
+  controllers: [HonorProfilesController, HonorFilesController, HonorTitlesController],
+  providers: [HonorProfilesService, HonorFilesService, HonorTitlesService],
   exports: [HonorFilesService],
 })
 export class HonorsModule {}
